@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>볼보 고객관리 시스템</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f9fafb; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 30px; margin-bottom: 20px; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
+        .header-info h1 { font-size: 28px; color: #1f2937; margin-bottom: 5px; }
+        .header-info p { color: #6b7280; }
+        .btn-primary { background: #2563eb; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .tabs { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; overflow-x: auto; }
+        .tab-list { display: flex; }
+        .tab { padding: 16px 24px; border: none; background: none; cursor: pointer; color: #6b7280; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+        .tab.active { background: #2563eb; color: white; border-color: #2563eb; }
+        .tab:hover:not(.active) { color: #2563eb; background: #f3f4f6; }
+        .badge { background: #f3f4f6; color: #6b7280; padding: 2px 8px; border-radius: 12px; font-size: 12px; margin-left: 8px; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 24px; margin-bottom: 16px; }
+        .customer-header { display: flex; justify-content: between; align-items: flex-start; margin-bottom: 16px; }
+        .customer-info { flex: 1; }
+        .customer-name { font-size: 18px; font-weight: 600; color: #1f2937; margin-bottom: 12px; }
+        .status-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .status { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .status-prospect { background: #dbeafe; color: #1e40af; }
+        .status-contract { background: #dcfce7; color: #166534; }
+        .status-delivery { background: #f3e8ff; color: #7c3aed; }
+        .status-testdrive-completed { background: #d1fae5; color: #065f46; }
+        .status-testdrive-scheduled { background: #fef3c7; color: #92400e; }
+        .status-testdrive-pending { background: #e0e7ff; color: #3730a3; }
+        .status-testdrive-declined { background: #fce8e6; color: #991b1b; }
+        .customer-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .detail-item { display: flex; align-items: center; gap: 8px; color: #6b7280; font-size: 14px; }
+        .detail-icon { width: 16px; height: 16px; }
+        .consultation-toggle { background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; color: #6b7280; margin-top: 12px; transition: color 0.2s; }
+        .consultation-toggle:hover { color: #1f2937; }
+        .consultation-content { margin-top: 12px; margin-left: 24px; padding: 16px; background: #f9fafb; border-radius: 6px; }
+        .customer-actions { display: flex; gap: 8px; }
+        .btn-icon { padding: 8px; border: none; background: none; cursor: pointer; color: #9ca3af; border-radius: 4px; transition: all 0.2s; }
+        .btn-icon:hover { background: #f3f4f6; }
+        .btn-icon.edit:hover { color: #2563eb; }
+        .btn-icon.delete:hover { color: #dc2626; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
+        .modal-content { background: white; border-radius: 8px; padding: 24px; width: 100%; max-width: 480px; margin: 16px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 20px; font-weight: 600; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 4px; }
+        .form-input { width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .form-select { width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: white; }
+        .form-textarea { width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; resize: vertical; }
+        .form-actions { display: flex; gap: 12px; margin-top: 24px; }
+        .btn-secondary { background: white; color: #374151; padding: 8px 16px; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; }
+        .btn-secondary:hover { background: #f9fafb; }
+        .empty-state { text-align: center; padding: 48px 24px; }
+        .empty-icon { width: 64px; height: 64px; margin: 0 auto 16px; color: #d1d5db; }
+        .hidden { display: none; }
+        @media (max-width: 768px) {
+            .container { padding: 10px; }
+            .header-content { flex-direction: column; text-align: center; }
+            .customer-details { grid-template-columns: 1fr; }
+            .modal-content { margin: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <div class="header">
+            <div class="header-content">
+                <div class="header-info">
+                    <h1>🚗 볼보 고객관리 시스템</h1>
+                    <p>고객 정보를 체계적으로 관리하세요</p>
+                </div>
+                <button class="btn-primary" onclick="showAddForm()">
+                    ➕ 고객 추가
+                </button>
+            </div>
+        </div>
+
+        <!-- 차종별 탭 -->
+        <div class="tabs">
+            <div class="tab-list" id="tabList"></div>
+        </div>
+
+        <!-- 고객 목록 -->
+        <div id="customerList"></div>
+    </div>
+
+    <!-- 고객 추가/수정 모달 -->
+    <div id="modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">새 고객 추가</h2>
+                <button class="btn-icon" onclick="hideModal()">✖️</button>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">고객명</label>
+                <input type="text" id="customerName" class="form-input" placeholder="고객명을 입력하세요">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">차종</label>
+                <select id="carModel" class="form-select">
+                    <option value="EX30">EX30</option>
+                    <option value="XC40">XC40</option>
+                    <option value="V60CC">V60CC</option>
+                    <option value="XC60">XC60</option>
+                    <option value="V90CC">V90CC</option>
+                    <option value="S90">S90</option>
+                    <option value="XC90">XC90</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">연락처</label>
+                <input type="text" id="customerPhone" class="form-input" placeholder="010-1234-5678" maxlength="13">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">지역</label>
+                <select id="customerRegion" class="form-select">
+                    <option value="">지역 선택</option>
+                    <option value="서울">서울</option>
+                    <option value="경기">경기</option>
+                    <option value="인천">인천</option>
+                    <option value="강원">강원</option>
+                    <option value="충북">충북</option>
+                    <option value="충남">충남</option>
+                    <option value="대전">대전</option>
+                    <option value="세종">세종</option>
+                    <option value="전북">전북</option>
+                    <option value="전남">전남</option>
+                    <option value="광주">광주</option>
+                    <option value="경북">경북</option>
+                    <option value="경남">경남</option>
+                    <option value="대구">대구</option>
+                    <option value="울산">울산</option>
+                    <option value="부산">부산</option>
+                    <option value="제주">제주</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">시승 여부</label>
+                <select id="testDrive" class="form-select">
+                    <option value="미완료">미완료</option>
+                    <option value="완료">완료</option>
+                    <option value="예정">예정</option>
+                    <option value="거부">거부</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">비고</label>
+                <select id="customerStatus" class="form-select">
+                    <option value="가망">가망</option>
+                    <option value="계약">계약</option>
+                    <option value="출고">출고</option>
+                    <option value="해약">해약</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">상담내용</label>
+                <textarea id="customerConsultation" class="form-textarea" rows="3" placeholder="상담 내용을 입력하세요..."></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button class="btn-primary" onclick="saveCustomer()">💾 저장</button>
+                <button class="btn-secondary" onclick="hideModal()">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 데이터 관리
+        let customers = {};
+        let activeTab = 'EX30';
+        let editingId = null;
+        let expandedCustomers = {};
+        
+        const carModels = ['EX30', 'XC40', 'V60CC', 'XC60', 'V90CC', 'S90', 'XC90'];
+        const statusColors = {
+            '가망': 'status-prospect',
+            '계약': 'status-contract', 
+            '출고': 'status-delivery',
+            '해약': 'status-cancel'
+        };
+        
+        const testDriveColors = {
+            '완료': 'status-testdrive-completed',
+            '예정': 'status-testdrive-scheduled',
+            '미완료': 'status-testdrive-pending',
+            '거부': 'status-testdrive-declined'
+        };
+
+        // 초기화
+        function init() {
+            loadData();
+            renderTabs();
+            renderCustomers();
+        }
+
+        // 데이터 로드
+        function loadData() {
+            const saved = localStorage.getItem('volvoCustomers');
+            if (saved) {
+                customers = JSON.parse(saved);
+            } else {
+                carModels.forEach(model => {
+                    customers[model] = [];
+                });
+            }
+        }
+
+        // 데이터 저장
+        function saveData() {
+            localStorage.setItem('volvoCustomers', JSON.stringify(customers));
+        }
+
+        // 전화번호 포맷팅 (010 자동 입력)
+        function formatPhone(value) {
+            let numbers = value.replace(/[^\d]/g, '');
+            
+            // 010으로 시작하지 않고 숫자가 입력되면 010 자동 추가
+            if (numbers.length > 0 && !numbers.startsWith('010')) {
+                numbers = '010' + numbers;
+            }
+            
+            if (numbers.length <= 3) return numbers;
+            if (numbers.length <= 7) return numbers.slice(0, 3) + '-' + numbers.slice(3);
+            return numbers.slice(0, 3) + '-' + numbers.slice(3, 7) + '-' + numbers.slice(7, 11);
+        }
+
+        // 탭 렌더링
+        function renderTabs() {
+            const tabList = document.getElementById('tabList');
+            tabList.innerHTML = carModels.map(model => 
+                `<button class="tab ${model === activeTab ? 'active' : ''}" onclick="switchTab('${model}')">
+                    ${model}<span class="badge">${customers[model].length}</span>
+                </button>`
+            ).join('');
+        }
+
+        // 탭 전환
+        function switchTab(model) {
+            activeTab = model;
+            renderTabs();
+            renderCustomers();
+        }
+
+        // 고객 목록 렌더링
+        function renderCustomers() {
+            const container = document.getElementById('customerList');
+            const currentCustomers = customers[activeTab];
+            
+            if (currentCustomers.length === 0) {
+                container.innerHTML = `
+                    <div class="card empty-state">
+                        <div class="empty-icon">👤</div>
+                        <h3>등록된 고객이 없습니다</h3>
+                        <p>${activeTab} 모델에 대한 고객 정보를 추가해보세요</p>
+                        <button class="btn-primary" onclick="showAddForm()" style="margin-top: 16px;">
+                            첫 번째 고객 추가
+                        </button>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = currentCustomers.map(customer => `
+                    <div class="card">
+                        <div class="customer-header">
+                            <div class="customer-info">
+                                <div class="customer-name">${customer.name}</div>
+                                <div class="status-badges">
+                                    <span class="status ${statusColors[customer.status]}">${customer.status}</span>
+                                    <span class="status" style="background: #f3f4f6; color: #6b7280;">${customer.carModel}</span>
+                                    ${customer.testDrive ? `<span class="status ${testDriveColors[customer.testDrive]}">시승: ${customer.testDrive}</span>` : ''}
+                                </div>
+                                <div class="customer-details">
+                                    <div class="detail-item">
+                                        <span class="detail-icon">📞</span>
+                                        <span>${customer.phone}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-icon">📅</span>
+                                        <span>최종연락: ${customer.lastContact}</span>
+                                    </div>
+                                    ${customer.region ? `
+                                        <div class="detail-item">
+                                            <span class="detail-icon">📍</span>
+                                            <span>${customer.region}</span>
+                                        </div>
+                                    ` : ''}
+                                    <div class="detail-item">
+                                        <span class="detail-icon">🚗</span>
+                                        <span>시승: ${customer.testDrive || '미완료'}</span>
+                                    </div>
+                                </div>
+                                ${customer.consultation ? `
+                                    <button class="consultation-toggle" onclick="toggleConsultation('${customer.id}')">
+                                        <span class="detail-icon">📝</span>
+                                        <span>상담내용</span>
+                                        <span>${expandedCustomers[customer.id] ? '🔼' : '🔽'}</span>
+                                    </button>
+                                    <div class="consultation-content ${expandedCustomers[customer.id] ? '' : 'hidden'}">
+                                        ${customer.consultation.replace(/\n/g, '<br>')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="customer-actions">
+                                <button class="btn-icon edit" onclick="editCustomer('${customer.id}')">✏️</button>
+                                <button class="btn-icon delete" onclick="deleteCustomer('${customer.id}')">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 상담내용 토글
+        function toggleConsultation(customerId) {
+            expandedCustomers[customerId] = !expandedCustomers[customerId];
+            renderCustomers();
+        }
+
+        // 모달 표시
+        function showAddForm() {
+            document.getElementById('modalTitle').textContent = '새 고객 추가';
+            document.getElementById('carModel').value = activeTab;
+            editingId = null;
+            clearForm();
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        // 모달 숨기기
+        function hideModal() {
+            document.getElementById('modal').classList.add('hidden');
+            clearForm();
+            editingId = null;
+        }
+
+        // 폼 초기화
+        function clearForm() {
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerPhone').value = '';
+            document.getElementById('customerRegion').value = '';
+            document.getElementById('testDrive').value = '미완료';
+            document.getElementById('customerConsultation').value = '';
+            document.getElementById('customerStatus').value = '가망';
+        }
+
+        // 고객 편집
+        function editCustomer(customerId) {
+            const customer = customers[activeTab].find(c => c.id === customerId);
+            if (customer) {
+                document.getElementById('modalTitle').textContent = '고객 정보 수정';
+                document.getElementById('customerName').value = customer.name;
+                document.getElementById('carModel').value = customer.carModel;
+                document.getElementById('customerPhone').value = customer.phone;
+                document.getElementById('customerRegion').value = customer.region || '';
+                document.getElementById('testDrive').value = customer.testDrive || '미완료';
+                document.getElementById('customerConsultation').value = customer.consultation;
+                document.getElementById('customerStatus').value = customer.status;
+                editingId = customerId;
+                document.getElementById('modal').classList.remove('hidden');
+            }
+        }
+
+        // 고객 삭제
+        function deleteCustomer(customerId) {
+            if (confirm('정말 삭제하시겠습니까?')) {
+                customers[activeTab] = customers[activeTab].filter(c => c.id !== customerId);
+                saveData();
+                renderTabs();
+                renderCustomers();
+            }
+        }
+
+        // 고객 저장
+        function saveCustomer() {
+            const name = document.getElementById('customerName').value.trim();
+            const carModel = document.getElementById('carModel').value;
+            const phone = document.getElementById('customerPhone').value;
+            const consultation = document.getElementById('customerConsultation').value;
+            const status = document.getElementById('customerStatus').value;
+            
+            if (!name) {
+                alert('고객명을 입력해주세요.');
+                return;
+            }
+            
+            const customerData = {
+                id: editingId || Date.now().toString(),
+                name,
+                carModel,
+                phone,
+                consultation,
+                status,
+                lastContact: new Date().toLocaleDateString('ko-KR')
+            };
+            
+            if (editingId) {
+                // 수정
+                const index = customers[carModel].findIndex(c => c.id === editingId);
+                if (index !== -1) {
+                    customers[carModel][index] = customerData;
+                }
+            } else {
+                // 추가
+                customers[carModel].push(customerData);
+            }
+            
+            saveData();
+            hideModal();
+            activeTab = carModel;
+            renderTabs();
+            renderCustomers();
+        }
+
+        // 전화번호 입력 이벤트
+        document.getElementById('customerPhone').addEventListener('input', function(e) {
+            e.target.value = formatPhone(e.target.value);
+        });
+
+        // 초기화 실행
+        init();
+    </script>
+</body>
+</html>
